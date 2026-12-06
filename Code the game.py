@@ -912,12 +912,13 @@ class SimulationManager:
         magnet_radius = 120 + (meta.get("SELECTION", 0) * 40)
 
         for d in self.drops[:]:
+            picked_up = False
             for p in living:
                 dist = math.hypot(d.rect.centerx - p.rect.centerx, d.rect.centery - p.rect.centery)
                 if dist < magnet_radius:
                     d.rect.x += int(((p.rect.centerx - d.rect.x) / dist) * 7)
                     d.rect.y += int(((p.rect.centery - d.rect.y) / dist) * 7)
-                if d.rect.colliderect(p.rect):
+                if d.rect.colliderect(p.rect) and not picked_up:
                     if d.type == "EXP":
                         p.exp += int(35 * cache_multiplier)
                         if p.exp >= p.exp_needed:
@@ -928,15 +929,13 @@ class SimulationManager:
                     elif d.type == "COIN":
                         self.coins_collected += 1
                     elif d.type == "HEAL":
-                        # Восстанавливаем 25% от максимального здоровья
                         heal_amount = int(p.max_hp * 0.25)
                         p.hp = min(p.max_hp, p.hp + heal_amount)
                     elif d.type == "MATRIX":
-                        # Активируем ульту Matrix Rain
-                        p.matrix_duration = 240  # 4 секунды при 60 FPS
+                        p.matrix_duration = 240
                         sw, sh = screen.get_width(), screen.get_height()
                         p.matrix_rain_drops = []
-                        drop_count = 150  # Плотность дождя
+                        drop_count = 150
                         for _ in range(drop_count):
                             drop = {
                                 'x': random.randint(0, sw),
@@ -946,7 +945,9 @@ class SimulationManager:
                                 'size': random.randint(10, 20)
                             }
                             p.matrix_rain_drops.append(drop)
-                    self.drops.remove(d)
+                    picked_up = True
+            if picked_up and d in self.drops:
+                self.drops.remove(d)
 
     def draw_pause_menu(self, surface):
         sw, sh = surface.get_width(), surface.get_height()
